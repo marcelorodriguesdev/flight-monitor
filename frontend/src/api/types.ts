@@ -6,6 +6,7 @@ export type Channel = "email" | "telegram";
 export interface RouteInput {
   name: string | null;
   origin: string;
+  extra_origins: string[];
   destination: string;
   trip_type: TripType;
   date_mode: DateMode;
@@ -51,6 +52,7 @@ export interface Offer {
   id: number;
   search_id: number;
   source: string;
+  origin: string | null;
   price_total_brl: number;
   price_per_pax_brl: number;
   original_price: number;

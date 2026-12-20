@@ -103,3 +103,19 @@ def test_providers_endpoint(client: TestClient) -> None:
     names = {p["name"]: p for p in client.get("/api/providers").json()}
     assert names["demo"]["enabled"] and names["demo"]["configured"]
     assert not names["amadeus"]["configured"]
+
+
+def test_multiple_origins(client: TestClient) -> None:
+    r = client.post(
+        "/api/routes",
+        json=_route_payload(origin="GRU", extra_origins=["cgh", "VCP", "GRU"], flex_days=1),
+    )
+    assert r.status_code == 201, r.text
+    route = r.json()
+    assert route["extra_origins"] == ["CGH", "VCP"]
+    s = client.post(f"/api/routes/{route['id']}/search").json()
+    assert s["status"] == "ok"
+    offers = client.get(f"/api/routes/{route['id']}/offers").json()
+    assert {o["origin"] for o in offers} == {"GRU", "CGH", "VCP"}
+    bad = client.post("/api/routes", json=_route_payload(origin="GRU", extra_origins=["REC"]))
+    assert bad.status_code == 422

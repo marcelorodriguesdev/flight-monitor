@@ -57,11 +57,6 @@ export default function RouteForm() {
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<Error>();
   const [loading, setLoading] = useState(editId != null);
-  const [channels, setChannels] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    api.channels().then(setChannels).catch(() => setChannels({}));
-  }, []);
 
   useEffect(() => {
     if (editId == null) return;
@@ -76,6 +71,15 @@ export default function RouteForm() {
   }, [editId]);
 
   const set = <K extends keyof RouteInput>(k: K, val: RouteInput[K]) => setV((p) => ({ ...p, [k]: val }));
+
+  const addOrigin = (iata: string) =>
+    setV((p) =>
+      iata === p.origin || p.extra_origins.includes(iata) || p.extra_origins.length >= 5
+        ? p
+        : { ...p, extra_origins: [...p.extra_origins, iata] },
+    );
+  const removeOrigin = (iata: string) =>
+    setV((p) => ({ ...p, extra_origins: p.extra_origins.filter((o) => o !== iata) }));
 
   const next = () => {
     const errs = validateStep1(v);
@@ -171,6 +175,37 @@ export default function RouteForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <AirportInput label="Origem" value={v.origin} onChange={(x) => set("origin", x)} placeholder="Ex.: São Paulo" />
             <AirportInput label="Destino" value={v.destination} onChange={(x) => set("destination", x)} placeholder="Ex.: Lisboa" />
+          </div>
+          <div>
+            <AirportInput
+              label="Outras origens (opcional)"
+              value=""
+              onChange={() => undefined}
+              onSelect={addOrigin}
+              placeholder="Ex.: Campinas — compara saídas de vários aeroportos"
+            />
+            {v.extra_origins.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-2" aria-label="Origens adicionais">
+                {v.extra_origins.map((o) => (
+                  <li key={o} className="chip bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">
+                    {o}
+                    <button
+                      type="button"
+                      onClick={() => removeOrigin(o)}
+                      aria-label={`Remover origem ${o}`}
+                      className="ml-1 rounded-full px-1 hover:bg-brand-200 dark:hover:bg-brand-800"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {v.extra_origins.length > 0 && (
+              <p className="mt-1 text-xs text-slate-500">
+                Cada origem gera consultas separadas (mais chamadas às APIs).
+              </p>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -323,7 +358,6 @@ export default function RouteForm() {
                     onChange={() => toggleChannel(c)}
                   />
                   {c === "email" ? "E-mail" : "Telegram"}
-                  {channels[c] === false && <span className="text-xs text-amber-600">(não configurado no .env)</span>}
                 </label>
               ))}
             </div>

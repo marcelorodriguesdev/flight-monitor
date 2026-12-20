@@ -80,11 +80,12 @@ async def _run_one(
         for attempt in range(retries + 1):
             attempts += 1
             try:
-                offers.extend(
-                    await asyncio.wait_for(
-                        provider.search(q), timeout=provider.timeout_s or timeout_s
-                    )
+                found = await asyncio.wait_for(
+                    provider.search(q), timeout=provider.timeout_s or timeout_s
                 )
+                for o in found:
+                    o.origin = o.origin or q.origin
+                offers.extend(found)
                 break
             except ProviderUnavailable as exc:
                 blocked = True

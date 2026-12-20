@@ -45,13 +45,13 @@ async def collect_route(
         return search
 
     results = await run_search(queries, providers)
-    query_by_date = {q.departure_date: q for q in queries}
+    query_by_key = {(q.origin, q.departure_date): q for q in queries}
 
     rows: list[OfferRow] = []
     best_by_key: dict[tuple[str, date], float] = defaultdict(lambda: float("inf"))
     for res in results:
         for offer in res.offers:
-            row = await _to_row(offer, route, search, collected_at, fx, query_by_date)
+            row = await _to_row(offer, route, search, collected_at, fx, query_by_key)
             if row is None:
                 continue
             rows.append(row)
@@ -98,7 +98,7 @@ async def _to_row(
     search: Search,
     collected_at: datetime,
     fx: FxService,
-    queries: dict[date, SearchQuery],
+    queries: dict[tuple[str, date], SearchQuery],
 ) -> OfferRow | None:
     try:
         rate, _ = await fx.rate_to_brl(offer.currency)
@@ -106,11 +106,12 @@ async def _to_row(
         log.warning("offer_skipped_no_fx", currency=offer.currency, source=offer.source)
         return None
     total = round(offer.price_total * rate, 2)
-    q = queries.get(offer.departure_date)
+    q = queries.get((offer.origin or route.origin, offer.departure_date))
     return OfferRow(
         search_id=search.id,
         route_id=route.id,
         source=offer.source,
+        origin=offer.origin or route.origin,
         price_total_brl=total,
         price_per_pax_brl=round(total / max(offer.adults, 1), 2),
         original_price=offer.price_total,

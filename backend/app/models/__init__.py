@@ -26,6 +26,7 @@ class Route(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str | None] = mapped_column(String(120))
     origin: Mapped[str] = mapped_column(String(3))
+    extra_origins: Mapped[list[str]] = mapped_column(JSON, default=list)
     destination: Mapped[str] = mapped_column(String(3))
     trip_type: Mapped[str] = mapped_column(String(16), default="round_trip")  # one_way|round_trip
     date_mode: Mapped[str] = mapped_column(String(8), default="fixed")  # fixed|flex|month
@@ -80,6 +81,7 @@ class Offer(Base):
     )
     route_id: Mapped[int] = mapped_column(ForeignKey("routes.id", ondelete="CASCADE"))
     source: Mapped[str] = mapped_column(String(32))
+    origin: Mapped[str | None] = mapped_column(String(3))
     price_total_brl: Mapped[float] = mapped_column(Float)
     price_per_pax_brl: Mapped[float] = mapped_column(Float)
     original_price: Mapped[float] = mapped_column(Float)

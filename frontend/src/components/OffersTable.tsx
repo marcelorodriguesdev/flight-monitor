@@ -201,6 +201,7 @@ export default function OffersTable({ offers }: { offers: Offer[] }) {
                       {flightTime(o.departure_at)} → {flightTime(o.arrival_at)}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {o.origin && <span className="font-medium">{o.origin} · </span>}
                       {dayShort(o.departure_date)}
                       {o.return_date && ` · volta ${dayShort(o.return_date)}`}
                     </div>

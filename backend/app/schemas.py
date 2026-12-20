@@ -22,6 +22,7 @@ Channel = Literal["email", "telegram"]
 class RouteIn(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     origin: str
+    extra_origins: list[str] = Field(default_factory=list, max_length=5)
     destination: str
     trip_type: Literal["one_way", "round_trip"] = "round_trip"
     date_mode: Literal["fixed", "flex", "month"] = "fixed"
@@ -47,6 +48,18 @@ class RouteIn(BaseModel):
             raise ValueError("Use o código IATA de 3 letras (ex.: GRU)")
         return v
 
+    @field_validator("extra_origins")
+    @classmethod
+    def _extra_iata(cls, v: list[str]) -> list[str]:
+        out: list[str] = []
+        for code in v:
+            code = code.strip().upper()
+            if not re.fullmatch(r"[A-Z]{3}", code):
+                raise ValueError("Use o código IATA de 3 letras nas origens extras")
+            if code not in out:
+                out.append(code)
+        return out
+
     @field_validator("month")
     @classmethod
     def _month(cls, v: str | None) -> str | None:
@@ -56,8 +69,9 @@ class RouteIn(BaseModel):
 
     @model_validator(mode="after")
     def _coherent(self) -> RouteIn:
-        if self.origin == self.destination:
+        if self.destination in (self.origin, *self.extra_origins):
             raise ValueError("Origem e destino devem ser diferentes")
+        self.extra_origins = [o for o in self.extra_origins if o != self.origin]
         if self.date_mode == "month":
             if not self.month:
                 raise ValueError("Informe o mês para o modo 'qualquer dia do mês'")
@@ -109,6 +123,7 @@ class OfferOut(BaseModel):
     id: int
     search_id: int
     source: str
+    origin: str | None
     price_total_brl: float
     price_per_pax_brl: float
     original_price: float

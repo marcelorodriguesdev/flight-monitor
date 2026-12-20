@@ -10,6 +10,7 @@ export const addDays = (iso: string, n: number) => {
 export const EMPTY_ROUTE: RouteInput = {
   name: null,
   origin: "",
+  extra_origins: [],
   destination: "",
   trip_type: "round_trip",
   date_mode: "fixed",
@@ -33,7 +34,7 @@ export function validateStep1(v: RouteInput): string[] {
   const errs: string[] = [];
   if (!/^[A-Z]{3}$/.test(v.origin)) errs.push("Escolha a origem na lista (código IATA).");
   if (!/^[A-Z]{3}$/.test(v.destination)) errs.push("Escolha o destino na lista (código IATA).");
-  if (v.origin && v.origin === v.destination) errs.push("Origem e destino devem ser diferentes.");
+  if (v.origin && [v.origin, ...v.extra_origins].includes(v.destination)) errs.push("Origem e destino devem ser diferentes.");
   if (v.date_mode === "month") {
     if (!v.month) errs.push("Escolha o mês.");
   } else {

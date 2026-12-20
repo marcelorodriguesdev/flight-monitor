@@ -1,4 +1,6 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { bucketOf } from "../lib/chart";
@@ -72,6 +74,30 @@ describe("<RouteCard />", () => {
   });
 });
 
+describe("<RouteCard /> exclusão e origens", () => {
+  it("mostra várias origens e chama onDelete pelo botão (sem navegar)", async () => {
+    const onDelete = vi.fn();
+    const route = makeRoute({ extra_origins: ["CGH", "VCP"] });
+    render(
+      <MemoryRouter>
+        <RouteCard route={route} onDelete={onDelete} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("GRU/CGH/VCP")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Excluir rota/ }));
+    expect(onDelete).toHaveBeenCalledWith(route);
+  });
+
+  it("não mostra botão de excluir sem onDelete", () => {
+    render(
+      <MemoryRouter>
+        <RouteCard route={makeRoute()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: /Excluir/ })).toBeNull();
+  });
+});
+
 describe("<ProviderStatus />", () => {
   it("rotula ok, lenta, bloqueada e sem chave", () => {
     render(
@@ -119,6 +145,7 @@ describe("validação do formulário (passo 1)", () => {
     const ok = { ...EMPTY_ROUTE, origin: "GRU", destination: "REC", departure_date: dep, return_date: addDays(dep, 3) };
     expect(validateStep1(ok)).toEqual([]);
     expect(validateStep1({ ...ok, destination: "GRU" })).toContain("Origem e destino devem ser diferentes.");
+    expect(validateStep1({ ...ok, extra_origins: ["REC"] })).toContain("Origem e destino devem ser diferentes.");
     expect(validateStep1({ ...ok, return_date: addDays(dep, -1) })).toContain("A volta deve ser depois da ida.");
     expect(validateStep1({ ...ok, trip_type: "one_way", return_date: null })).toEqual([]);
     expect(validateStep1({ ...ok, date_mode: "month", month: null })).toContain("Escolha o mês.");

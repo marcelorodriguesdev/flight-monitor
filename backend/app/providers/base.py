@@ -33,6 +33,7 @@ class Offer(BaseModel):
     """Oferta normalizada, como devolvida por um provider (preço na moeda original)."""
 
     source: str
+    origin: str | None = None  # preenchido pelo orquestrador a partir da consulta
     price_total: float
     currency: str
     adults: int = 1

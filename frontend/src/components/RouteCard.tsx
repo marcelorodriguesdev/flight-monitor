@@ -1,10 +1,18 @@
 import { Link } from "react-router-dom";
 import type { Route } from "../api/types";
-import { CABIN_LABEL, brl, datesLabel, relativeTime, routeTitle } from "../lib/format";
+import { CABIN_LABEL, brl, datesLabel, originsLabel, relativeTime, routeTitle } from "../lib/format";
 import ChangeIndicator from "./ChangeIndicator";
 import Sparkline from "./Sparkline";
 
-export default function RouteCard({ route }: { route: Route }) {
+export default function RouteCard({
+  route,
+  onDelete,
+  deleting = false,
+}: {
+  route: Route;
+  onDelete?: (route: Route) => void;
+  deleting?: boolean;
+}) {
   const s = route.summary;
   const change = s?.change_pct ?? null;
   const trend = change == null || Math.abs(change) < 0.05 ? "flat" : change < 0 ? "down" : "up";
@@ -12,6 +20,7 @@ export default function RouteCard({ route }: { route: Route }) {
     route.target_price != null && s?.best_price != null && s.best_price <= route.target_price;
 
   return (
+    <div className="group/card relative">
     <Link
       to={`/rotas/${route.id}`}
       className="card group flex flex-col gap-3 p-5 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
@@ -19,7 +28,7 @@ export default function RouteCard({ route }: { route: Route }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <span>{route.origin}</span>
+            <span title={originsLabel(route)}>{originsLabel(route)}</span>
             <span aria-hidden className="text-slate-400">
               {route.trip_type === "round_trip" ? "⇄" : "→"}
             </span>
@@ -28,7 +37,7 @@ export default function RouteCard({ route }: { route: Route }) {
           <p className="truncate text-sm text-slate-500 dark:text-slate-400">{routeTitle(route)}</p>
         </div>
         {!route.active && (
-          <span className="chip bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">pausada</span>
+          <span className="chip mr-9 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">pausada</span>
         )}
       </div>
 
@@ -66,5 +75,18 @@ export default function RouteCard({ route }: { route: Route }) {
         <dd className="text-right">🕑 {relativeTime(s?.last_collected_at)}</dd>
       </dl>
     </Link>
+    {onDelete && (
+      <button
+        type="button"
+        onClick={() => onDelete(route)}
+        disabled={deleting}
+        aria-label={`Excluir rota ${routeTitle(route)}`}
+        title="Excluir rota"
+        className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+      >
+        <span aria-hidden>{deleting ? "…" : "🗑"}</span>
+      </button>
+    )}
+    </div>
   );
 }

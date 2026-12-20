@@ -56,16 +56,18 @@ def stay_length(route: Route) -> int | None:
 def build_queries(route: Route, max_dates: int, today: date | None = None) -> list[SearchQuery]:
     stay = stay_length(route)
     queries = []
-    for dep in departure_dates(route, max_dates, today):
-        queries.append(
-            SearchQuery(
-                origin=route.origin,
-                destination=route.destination,
-                departure_date=dep,
-                return_date=(dep + timedelta(days=stay)) if stay is not None else None,
-                adults=route.adults,
-                cabin=route.cabin,
-                max_stops=route.max_stops,
+    origins = [route.origin, *(route.extra_origins or [])]
+    for origin in dict.fromkeys(origins):
+        for dep in departure_dates(route, max_dates, today):
+            queries.append(
+                SearchQuery(
+                    origin=origin,
+                    destination=route.destination,
+                    departure_date=dep,
+                    return_date=(dep + timedelta(days=stay)) if stay is not None else None,
+                    adults=route.adults,
+                    cabin=route.cabin,
+                    max_stops=route.max_stops,
+                )
             )
-        )
     return queries

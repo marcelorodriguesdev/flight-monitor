@@ -9,7 +9,7 @@ import PriceCalendar from "../components/PriceCalendar";
 import PriceHistoryChart from "../components/PriceHistoryChart";
 import ProviderStatus from "../components/ProviderStatus";
 import { Empty, ErrorState, Loading, Skeleton } from "../components/States";
-import { CABIN_LABEL, brl, datesLabel, relativeTime, routeTitle } from "../lib/format";
+import { CABIN_LABEL, brl, datesLabel, originsLabel, relativeTime, routeTitle } from "../lib/format";
 import { useFetch } from "../lib/useFetch";
 
 const FREQ: Record<number, string> = { 1: "1x ao dia", 2: "2x ao dia", 4: "4x ao dia" };
@@ -91,7 +91,7 @@ export default function RouteDetail() {
             ← Painel
           </Link>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
-            {r.origin} {r.trip_type === "round_trip" ? "⇄" : "→"} {r.destination}
+            {originsLabel(r)} {r.trip_type === "round_trip" ? "⇄" : "→"} {r.destination}
             <span className="ml-2 text-base font-normal text-slate-500">{r.name && routeTitle(r)}</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">

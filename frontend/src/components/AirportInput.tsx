@@ -7,11 +7,14 @@ export default function AirportInput({
   label,
   value,
   onChange,
+  onSelect,
   placeholder,
 }: {
   label: string;
   value: string;
   onChange: (iata: string) => void;
+  /** Chamado só ao escolher uma sugestão. Se informado, o campo limpa após a escolha. */
+  onSelect?: (iata: string) => void;
   placeholder?: string;
 }) {
   const id = useId();
@@ -21,7 +24,9 @@ export default function AirportInput({
   const [active, setActive] = useState(0);
   const timer = useRef<number>();
 
-  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    if (!onSelect) setText(value);
+  }, [value, onSelect]);
 
   const query = (q: string) => {
     window.clearTimeout(timer.current);
@@ -42,9 +47,15 @@ export default function AirportInput({
   };
 
   const pick = (a: Airport) => {
+    setOpen(false);
+    if (onSelect) {
+      onSelect(a.iata);
+      setText("");
+      setItems([]);
+      return;
+    }
     onChange(a.iata);
     setText(a.iata);
-    setOpen(false);
   };
 
   return (
@@ -65,8 +76,7 @@ export default function AirportInput({
         onChange={(e) => {
           const v = e.target.value;
           setText(v);
-          if (/^[a-zA-Z]{3}$/.test(v)) onChange(v.toUpperCase());
-          else onChange("");
+          if (!onSelect) onChange(/^[a-zA-Z]{3}$/.test(v) ? v.toUpperCase() : "");
           query(v);
         }}
         onKeyDown={(e) => {

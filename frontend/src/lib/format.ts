@@ -102,3 +102,7 @@ export function datesLabel(r: {
   const ret = r.return_date ? ` → ${dayShort(r.return_date)}` : "";
   return `${dayShort(r.departure_date)}${ret}${flex}`;
 }
+
+/** "GRU/CGH/VCP": origem principal + extras. */
+export const originsLabel = (r: { origin: string; extra_origins?: string[] }): string =>
+  [r.origin, ...(r.extra_origins ?? [])].join("/");
