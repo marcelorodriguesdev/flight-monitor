@@ -84,6 +84,11 @@ dados sintéticos.
 | **Telegram** | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Crie um bot com [@BotFather](https://t.me/BotFather), mande uma mensagem a ele e descubra seu chat id (ex.: [@userinfobot](https://t.me/userinfobot)). |
 
 Teste um canal de alerta: `curl -X POST "http://localhost:8001/api/notifications/test?channel=telegram"`.
+Com `&route_id=1`, o teste usa a melhor oferta da última coleta da rota.
+
+O e-mail traz preço, datas e link da oferta. Para mudar o visual, edite
+`backend/app/templates/alert_email.html`. Os campos são preenchidos em `services/email_template.py`.
+`PUBLIC_APP_URL` define o endereço do link para o painel.
 
 ## Como funciona
 

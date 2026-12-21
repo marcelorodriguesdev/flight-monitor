@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.logging_setup import get_logger
-from app.models import Alert, Route, Search
+from app.models import Alert, Offer, Route, Search
+from app.services.email_template import brl, render_alert
 from app.services.notifier import Notifier, notifiers
 
 log = get_logger(__name__)
@@ -19,10 +20,6 @@ log = get_logger(__name__)
 class AlertDecision:
     kind: str  # target|drop
     message: str
-
-
-def _brl(v: float) -> str:
-    return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def check_rules(
@@ -42,7 +39,7 @@ def check_rules(
     out: list[AlertDecision] = []
     if target is not None and current <= target and (previous is None or previous > target):
         out.append(
-            AlertDecision("target", f"Preço {_brl(current)} atingiu o seu alvo de {_brl(target)}.")
+            AlertDecision("target", f"Preço {brl(current)} atingiu o seu alvo de {brl(target)}.")
         )
     if drop_percent and previous and previous > 0:
         drop = (previous - current) / previous * 100
@@ -50,7 +47,7 @@ def check_rules(
             out.append(
                 AlertDecision(
                     "drop",
-                    f"Queda de {drop:.1f}%: de {_brl(previous)} para {_brl(current)} "
+                    f"Queda de {drop:.1f}%: de {brl(previous)} para {brl(current)} "
                     f"(limite configurado: {drop_percent:.0f}%).",
                 )
             )
@@ -71,6 +68,15 @@ def _previous_best(db: Session, route_id: int, search_id: int) -> float | None:
     ).first()
 
 
+def best_offer(db: Session, search_id: int) -> Offer | None:
+    return db.scalars(
+        select(Offer)
+        .where(Offer.search_id == search_id)
+        .order_by(Offer.price_total_brl, Offer.id)
+        .limit(1)
+    ).first()
+
+
 async def evaluate_and_notify(
     db: Session,
     route: Route,
@@ -87,18 +93,22 @@ async def evaluate_and_notify(
     impl = channel_impl if channel_impl is not None else notifiers()
     title = f"✈️ {route.name or f'{route.origin} → {route.destination}'}"
     link = f"{settings.public_app_url}/rotas/{route.id}"
+    offer = best_offer(db, search.id)
     created: list[Alert] = []
     for d in decisions:
         assert search.best_price is not None
         delivery: dict[str, str] = {}
-        body = f"{d.message}\n\nVer detalhes: {link}"
+        subject, body, html = title, f"{d.message}\n\nVer detalhes: {link}", None
+        if offer is not None:
+            content = render_alert(route, offer, d.message, settings.public_app_url)
+            subject, body, html = content.subject, content.text, content.html
         for ch in route.alert_channels or []:
             notifier = impl.get(ch)
             if notifier is None or not notifier.is_configured():
                 delivery[ch] = "não configurado"
                 continue
             try:
-                await notifier.send(title, body)
+                await notifier.send(subject, body, html)
                 delivery[ch] = "enviado"
             except Exception as exc:
                 log.warning("alert_send_failed", channel=ch, error=str(exc))

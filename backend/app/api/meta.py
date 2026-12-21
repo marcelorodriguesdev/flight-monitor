@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db
 from app.jobs.scheduler import scheduler
-from app.models import Alert, Search
+from app.models import Alert, Offer, Route, Search
 from app.providers.base import registry
 from app.schemas import Airport, AlertOut, ProviderInfo
 from app.services.airports import search_airports
+from app.services.alerts import best_offer
+from app.services.email_template import render_alert
 from app.services.notifier import notifiers
 
 router = APIRouter(tags=["meta"])
@@ -83,14 +85,37 @@ def channels() -> dict[str, bool]:
 
 
 @router.post("/api/notifications/test")
-async def test_notification(channel: str) -> dict[str, str]:
+async def test_notification(channel: str, db: DB, route_id: int | None = None) -> dict[str, str]:
+    """Envia um teste. Com ``route_id``, usa a melhor oferta da última coleta da rota."""
     n = notifiers().get(channel)
     if n is None:
         raise HTTPException(404, "Canal desconhecido")
     if not n.is_configured():
         raise HTTPException(400, f"Canal '{channel}' não configurado no .env")
+    subject, body, html = (
+        "✈️ Teste do Monitor de Passagens",
+        "Se você recebeu isto, o canal funciona.",
+        None,
+    )
+    if route_id is not None:
+        route = db.get(Route, route_id)
+        if route is None:
+            raise HTTPException(404, "Rota não encontrada")
+        search_id = db.scalar(
+            select(Offer.search_id)
+            .where(Offer.route_id == route_id)
+            .order_by(Offer.search_id.desc())
+            .limit(1)
+        )
+        offer = best_offer(db, search_id) if search_id is not None else None
+        if offer is None:
+            raise HTTPException(409, "A rota ainda não tem ofertas coletadas")
+        content = render_alert(
+            route, offer, "Exemplo de alerta desta rota.", get_settings().public_app_url
+        )
+        subject, body, html = f"[Teste] {content.subject}", content.text, content.html
     try:
-        await n.send("✈️ Teste do Monitor de Passagens", "Se você recebeu isto, o canal funciona.")
+        await n.send(subject, body, html)
     except Exception as exc:
         raise HTTPException(502, f"Falha ao enviar: {type(exc).__name__}: {exc}") from exc
     return {"status": "enviado"}

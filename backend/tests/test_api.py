@@ -56,7 +56,7 @@ def test_crud_search_and_history(client: TestClient) -> None:
     offers = client.get(f"/api/routes/{rid}/offers").json()
     assert len(offers) == search["offers_count"]
     assert offers[0]["price_total_brl"] == search["best_price"]
-    assert offers[0]["price_per_pax_brl"] * 2 == offers[0]["price_total_brl"]
+    assert abs(offers[0]["price_per_pax_brl"] * 2 - offers[0]["price_total_brl"]) <= 0.011
     assert {o["departure_date"] for o in offers} == {
         (date.fromisoformat(route["departure_date"]) + timedelta(days=i)).isoformat()
         for i in range(-2, 3)

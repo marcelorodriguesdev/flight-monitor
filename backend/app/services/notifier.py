@@ -19,7 +19,7 @@ class Notifier(ABC):
     def is_configured(self) -> bool: ...
 
     @abstractmethod
-    async def send(self, subject: str, body: str) -> None: ...
+    async def send(self, subject: str, body: str, html: str | None = None) -> None: ...
 
 
 class EmailNotifier(Notifier):
@@ -31,12 +31,14 @@ class EmailNotifier(Notifier):
     def is_configured(self) -> bool:
         return bool(self.s.smtp_host and self.s.smtp_from and self.s.smtp_to)
 
-    def _send_sync(self, subject: str, body: str) -> None:
+    def _send_sync(self, subject: str, body: str, html: str | None) -> None:
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = self.s.smtp_from
         msg["To"] = self.s.smtp_to
         msg.set_content(body)
+        if html:
+            msg.add_alternative(html, subtype="html")
         assert self.s.smtp_host
         with smtplib.SMTP(self.s.smtp_host, self.s.smtp_port, timeout=20) as smtp:
             if self.s.smtp_starttls:
@@ -45,8 +47,8 @@ class EmailNotifier(Notifier):
                 smtp.login(self.s.smtp_user, self.s.smtp_password.get_secret_value())
             smtp.send_message(msg)
 
-    async def send(self, subject: str, body: str) -> None:
-        await asyncio.to_thread(self._send_sync, subject, body)
+    async def send(self, subject: str, body: str, html: str | None = None) -> None:
+        await asyncio.to_thread(self._send_sync, subject, body, html)
 
 
 class TelegramNotifier(Notifier):
@@ -61,7 +63,7 @@ class TelegramNotifier(Notifier):
     def is_configured(self) -> bool:
         return bool(self.s.telegram_bot_token and self.s.telegram_chat_id)
 
-    async def send(self, subject: str, body: str) -> None:
+    async def send(self, subject: str, body: str, html: str | None = None) -> None:
         assert self.s.telegram_bot_token
         token = self.s.telegram_bot_token.get_secret_value()
         client = self._client or httpx.AsyncClient(timeout=15)

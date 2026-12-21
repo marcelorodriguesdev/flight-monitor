@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"></head>
+<!--
+  Template do e-mail de alerta. Edite à vontade: os campos $$nome são preenchidos por
+  app/services/email_template.py. CSS inline porque Gmail e Outlook ignoram folhas externas.
+-->
+<body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0">
+      <tr><td style="padding:24px 24px 0">
+        <div style="font-size:20px;font-weight:bold">$route_title</div>
+        <div style="margin-top:4px;font-size:14px;color:#475569">$message</div>
+      </td></tr>
+      <tr><td style="padding:20px 24px 0">
+        <div style="font-size:36px;font-weight:bold;color:#047857">$price</div>
+        <div style="font-size:13px;color:#475569">$price_note</div>
+      </td></tr>
+      <tr><td style="padding:16px 24px 0">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">
+$rows
+        </table>
+      </td></tr>
+$warning
+      <tr><td style="padding:24px">
+        <a href="$offer_url" style="display:block;padding:14px;background:#0369a1;color:#ffffff;text-align:center;text-decoration:none;font-weight:bold;border-radius:8px">Ver oferta</a>
+        <div style="margin-top:14px;text-align:center;font-size:13px"><a href="$history_url" style="color:#0369a1">Ver histórico no painel</a></div>
+      </td></tr>
+      <tr><td style="padding:14px 24px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b">
+        O preço pode mudar até a compra. Confirme no site antes de pagar.
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>
