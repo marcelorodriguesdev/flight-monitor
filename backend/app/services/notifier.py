@@ -38,7 +38,9 @@ class EmailNotifier(Notifier):
         msg["To"] = self.s.smtp_to
         msg.set_content(body)
         if html:
-            msg.add_alternative(html, subtype="html")
+            # Acentos viram entidades (&#243;): o HTML fica legível mesmo se o leitor ignorar o charset.
+            ascii_html = html.encode("ascii", "xmlcharrefreplace").decode("ascii")
+            msg.add_alternative(ascii_html, subtype="html")
         assert self.s.smtp_host
         with smtplib.SMTP(self.s.smtp_host, self.s.smtp_port, timeout=20) as smtp:
             if self.s.smtp_starttls:

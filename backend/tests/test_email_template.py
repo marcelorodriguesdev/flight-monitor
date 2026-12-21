@@ -82,6 +82,9 @@ async def test_email_is_multipart(monkeypatch: pytest.MonkeyPatch):
     c = render_alert(*make(), "Preço caiu.", APP)
     await EmailNotifier(s).send(c.subject, c.text, c.html)
     assert [p.get_content_type() for p in sent[0].iter_parts()] == ["text/plain", "text/html"]
+    body = list(sent[0].iter_parts())[1].get_content()
+    assert body.isascii()
+    assert "Ver hist&#243;rico no painel" in body
 
 
 async def test_alert_flow_sends_best_offer(monkeypatch: pytest.MonkeyPatch):
